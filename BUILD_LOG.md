@@ -1,5 +1,8 @@
 # Casa in ordine · build log (v0)
 
+**Live:** https://tommy25p.github.io/casa-in-ordine/ · **Code:** https://github.com/Tommy25p/casa-in-ordine
+**Siri link format:** `https://tommy25p.github.io/casa-in-ordine/?who=1&add=<spoken text>` (partner: `who=2`)
+
 Working title. Phone-first web app: household expenses added by voice through a Siri Shortcut, with a weekly spending limit until rent day, a bill calendar, and a Mama card after the result.
 
 ## What v0 does
@@ -27,13 +30,13 @@ Working title. Phone-first web app: household expenses added by voice through a 
 - **The app must be opened in Safari.** A Home Screen web app on iOS keeps separate storage from Safari, so voice entries would not show up there.
 - **Every voice entry opens Safari briefly.** v1 could post to a small server so Siri confirms without opening the app.
 - **Funnel numbers are per phone only.** A shared dashboard (for example PostHog's free tier) is still to decide.
-- **localhost only.** It needs a public HTTPS link before Siri can use it on a phone.
+- **Deployed on GitHub Pages (4 Dec 2026).** The simulated Siri link was tested on the live site. Not yet tested with a real Shortcut on an iPhone.
 
 ## Tools used
 Claude Code (Opus) wrote and tested the code. Plain HTML, CSS and JavaScript, no framework. Tested in the Claude desktop browser pane at phone width.
 
 ## Next steps
-1. Deploy to a public HTTPS host and test the Shortcut on an iPhone.
+1. Build the Shortcut on an iPhone and test it end to end.
 2. Run 5 outside tests. Ask "Did anything feel like an ad or a trick?" and "Did you understand why it's free?"
 3. Choose the analytics tool and the tool name.
 4. v1: Siri confirmation without opening Safari, Alexa skill, Klarna instalments (after the rules check).
