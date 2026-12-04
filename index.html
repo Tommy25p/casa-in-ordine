@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Casa in ordine</title>
+<meta name="description" content="Le spese di casa con la voce. Prototipo studentesco per Mama Insurance.">
+<meta name="theme-color" content="#D73E17">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="dot" aria-hidden="true"></span>Casa in ordine</div>
+  <div class="who-switch" id="whoLabel"></div>
+</header>
+
+<main id="app" tabindex="-1"></main>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<nav class="tabs" id="tabs" aria-label="Sezioni">
+  <a href="#home" data-tab="home"><span class="ic" aria-hidden="true">◉</span>Casa</a>
+  <a href="#aggiungi" data-tab="aggiungi"><span class="ic" aria-hidden="true">＋</span>Aggiungi</a>
+  <a href="#bollette" data-tab="bollette"><span class="ic" aria-hidden="true">▤</span>Scadenze</a>
+  <a href="#siri" data-tab="siri"><span class="ic" aria-hidden="true">◎</span>Voce</a>
+  <a href="#dati" data-tab="dati"><span class="ic" aria-hidden="true">⚙</span>Dati</a>
+</nav>
+
+<script src="app.js"></script>
+</body>
+</html>
