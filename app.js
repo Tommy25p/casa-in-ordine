@@ -93,7 +93,15 @@ function prevOf(next, dayOfMonth) {
   let y = next.getFullYear(), mo = next.getMonth() - 1; if (mo < 0) { mo = 11; y--; }
   return new Date(y, mo, Math.min(dayOfMonth, daysIn(y, mo)));
 }
-function fixedMonthly() { return (S.rent || 0) + S.bills.reduce((a, b) => a + (Number(b.amount) || 0), 0); }
+function nextYearly(month, dayOfMonth, from) {
+  const f = day0(from); let y = f.getFullYear();
+  let d = new Date(y, month - 1, Math.min(dayOfMonth, daysIn(y, month - 1)));
+  if (d < f) { y++; d = new Date(y, month - 1, Math.min(dayOfMonth, daysIn(y, month - 1))); }
+  return d;
+}
+function itemNext(b, from) { return b.month ? nextYearly(Number(b.month), Number(b.day) || 1, from) : nextOn(Number(b.day) || 1, from); }
+function amountLabel(b) { return Number(b.amount) > 0 ? fmt(Number(b.amount)) : '<span class="chip">promemoria</span>'; }
+function fixedMonthly() { return (S.rent || 0) + S.bills.filter((b) => !b.month && !b.reminder).reduce((a, b) => a + (Number(b.amount) || 0), 0); }
 function cycle() {
   const today = day0(new Date());
   const next = nextOn(S.rentDay || 1, today);
@@ -113,7 +121,7 @@ function upcoming(limitDays) {
   const items = [];
   if (S.rent) items.push({ name: "Affitto", amount: S.rent, day: S.rentDay, cat: "casa" });
   S.bills.forEach((b) => items.push(b));
-  return items.map((b) => ({ ...b, when: nextOn(Number(b.day) || 1, today) }))
+  return items.map((b) => ({ ...b, when: itemNext(b, today) }))
     .filter((b) => (b.when - today) / DAY <= limitDays)
     .sort((a, b) => a.when - b.when);
 }
@@ -136,9 +144,12 @@ function toast(html, undoId) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 6000);
 }
 
-/* Siri entry point: ?add=12%20euro%20pizza&who=1 */
+let welcome = false;
+/* Siri entry point: ?add=12%20euro%20pizza&who=1 · tax landing page sends ?benvenuto=1 */
 function handleIncoming() {
   const q = new URLSearchParams(location.search);
+  if (q.has("benvenuto")) { welcome = true; history.replaceState(null, "", location.pathname + (location.hash || "#home")); return; }
+  if (q.has("demo")) { loadDemo(); save(); history.replaceState(null, "", location.pathname + (location.hash || "#home")); return; }
   const text = q.get("add");
   if (text == null) return;
   const who = q.get("who") === "2" ? 1 : 0;
@@ -166,11 +177,12 @@ function viewSetup() {
       <div><label for="n2">Con chi vivi</label><input id="n2" type="text" value="${esc(S.names[1])}" maxlength="20"></div>
     </div>
     <label for="inc">Entrate mensili della casa (stipendi, in euro)</label>
-    <input id="inc" type="number" inputmode="decimal" min="0" step="1" placeholder="Es. 2600" required>
+    <input id="inc" type="number" inputmode="decimal" min="0" step="1" placeholder="Es. 2600">
     <div class="grid2">
-      <div><label for="rent">Affitto al mese</label><input id="rent" type="number" inputmode="decimal" min="0" step="1" placeholder="Es. 950" required></div>
-      <div><label for="rday">Giorno di pagamento</label><input id="rday" type="number" inputmode="numeric" min="1" max="31" step="1" placeholder="Es. 5" required></div>
+      <div><label for="rent">Affitto al mese</label><input id="rent" type="number" inputmode="decimal" min="0" step="1" placeholder="Es. 950"></div>
+      <div><label for="rday">Giorno di pagamento</label><input id="rday" type="number" inputmode="numeric" min="1" max="31" step="1" placeholder="Es. 5"></div>
     </div>
+    <p class="small muted">Tutti i campi sono facoltativi. Servono solo per calcolare quanto puoi spendere a settimana.</p>
     <div class="actions"><button class="btn block" type="submit">Inizia</button></div>
   </form>
   <button class="btn plain block" type="button" id="demoBtn">Prova con dati di esempio</button>
@@ -197,7 +209,7 @@ function upcomingHtml() {
   if (!up.length) return `<p class="muted small">Nessuna scadenza. Aggiungile in <a href="#bollette">Scadenze</a>.</p>`;
   return '<ul class="list">' + up.map((b) => {
     const d = Math.round((b.when - day0(new Date())) / DAY);
-    return `<li class="row"><div class="badge">${b.when.getDate()}</div><div class="main"><div class="t">${esc(b.name)}</div><div class="s"><span class="chip ${d <= 7 ? "soon" : ""}">${dateLabel(b.when)}</span></div></div><div class="amt">${fmt(Number(b.amount) || 0)}</div></li>`;
+    return `<li class="row"><div class="badge">${b.when.getDate()}</div><div class="main"><div class="t">${esc(b.name)}</div><div class="s"><span class="chip ${d <= 7 ? "soon" : ""}">${dateLabel(b.when)}</span></div></div><div class="amt">${amountLabel(b)}</div></li>`;
   }).join("") + "</ul>";
 }
 
@@ -228,17 +240,50 @@ function mamaCardHtml() {
     <div class="tag">Pubblicità · Mama Insurance</div>
     <h3>Assicurazione casa per chi è in affitto, da ${fmt(MAMA_FROM)} al mese</h3>
     <p class="small">${shareTxt.trim()} Fai un preventivo con Mia, l'assistente AI di Mama: scegli tu cosa includere.</p>
+    <p class="small" style="margin-top:8px"><b>Incluso con la polizza, in Casa in ordine:</b> promemoria su WhatsApp con Mia e avvisi prima di ogni scadenza.</p>
     <div class="actions">
       <a class="btn ghost" id="quoteBtn" href="${QUOTE_URL}" target="_blank" rel="noopener">Fai un preventivo</a>
       <button class="btn ghost" type="button" id="noThanks">No grazie</button>
     </div>
-    <p class="why"><b>Perché questa app è gratis?</b> Mama vende assicurazioni casa: guadagna solo se un giorno scegli una sua polizza. Non vendiamo i tuoi dati. Prima della sottoscrizione leggere il set informativo.</p>
+    <p class="why"><b>Perché questa app è gratis?</b> Mama vende assicurazioni casa: guadagna solo se un giorno scegli una sua polizza. Non vendiamo i tuoi dati. Prima della sottoscrizione leggere il set informativo. <a href="#chiaro" id="clearLink">Hai dubbi? Leggi tutto in chiaro</a></p>
   </aside>`;
+}
+
+function viewClear() {
+  const qa = [
+    ["Perché Casa in ordine è gratis?", "Perché la offre Mama, che vende assicurazioni casa. Mama guadagna solo se un giorno scegli una sua polizza. Non vendiamo i tuoi dati e l'app funziona anche senza polizza, per sempre."],
+    ["Quanto costa una polizza?", "Per chi è in affitto si parte da 4,99 € al mese. Il prezzo finale dipende da cosa scegli di includere: lo vedi nel preventivo prima di decidere, senza impegno."],
+    ["Cosa copre, esattamente?", "Lo trovi nel set informativo di Mama, il documento che ogni polizza deve avere: cosa è coperto, cosa no, fino a quale cifra. Leggilo prima di firmare. In questo prototipo non riportiamo le coperture: aspettiamo i documenti ufficiali per non dirti nulla di impreciso."],
+    ["Chi paga se, per esempio, l'acqua dal mio bagno bagna il vicino?", "Di solito i danni che causi ad altri sono a carico tuo. Esistono coperture pensate per questo, chiamate responsabilità civile. Nel set informativo vedi se e come una polizza le include. È un esempio generale, non una consulenza."],
+    ["Ho già la polizza della banca o del condominio. Non basta?", "Spesso la polizza incendio della banca protegge i muri, non le tue cose né i danni ad altri. Quella del condominio copre le parti comuni. Per sapere cosa hai davvero, leggi le condizioni della tua polizza."],
+    ["E se poi non pagano?", "Un sinistro viene pagato secondo le condizioni scritte nel contratto: per questo conta leggerle prima. Se non sei d'accordo con una decisione puoi fare reclamo alla compagnia e, se serve, rivolgerti all'IVASS o all'Arbitro Assicurativo."],
+    ["Chi è Mia?", "Mia è l'assistente AI di Mama. Ti aiuta a fare il preventivo e controlla che la polizza sia adatta a te prima di proporla."],
+    ["Devo decidere adesso?", "No. Puoi ignorare la proposta, nasconderla con «No grazie» o tornarci quando vuoi. L'app resta tutta tua comunque."]
+  ];
+  return `
+  <h1>Tutto in chiaro</h1>
+  <p class="muted">Le domande che ci fanno più spesso su Mama e su questa app. Risposte brevi, senza giri di parole.</p>
+  ${qa.map(([q, a]) => `<details class="panel"><summary style="font-weight:700;cursor:pointer">${esc(q)}</summary><p class="small" style="margin-top:8px">${esc(a)}</p></details>`).join("")}
+  <div class="actions"><a class="btn ghost" href="${QUOTE_URL}" target="_blank" rel="noopener" id="quoteBtn2">Fai un preventivo</a><a class="btn plain" href="#home">Torna alla casa</a></div>
+  <p class="small muted" style="margin-top:12px">Pubblicità · Mama Insurance. Prima della sottoscrizione leggere il set informativo.</p>
+  ${legal}`;
+}
+
+function welcomeHtml() {
+  if (!welcome) return "";
+  const today = day0(new Date());
+  const year = S.bills.filter((b) => b.month || b.reminder).concat(S.rent ? [{ name: "Affitto", day: S.rentDay }] : []).concat(S.bills.filter((b) => !b.month && !b.reminder));
+  const n = year.length;
+  return `<section class="panel" aria-label="Fatto" style="border:1.5px solid var(--orange);background:#fff">
+    <p style="margin:0;font-weight:700;font-size:1.1rem">Fatto. ${n} ${n === 1 ? "scadenza" : "scadenze"} sotto controllo.</p>
+    <p class="small muted" style="margin:.3rem 0 0">Ti ricordiamo tutto qualche giorno prima. Niente registrazione, i dati restano sul tuo telefono.</p>
+  </section>`;
 }
 
 function viewHome() {
   const c = cycle();
   return `
+  ${welcomeHtml()}
   ${heroHtml(c)}
   <h2>Prossime scadenze</h2>
   ${upcomingHtml()}
@@ -285,8 +330,10 @@ function viewBills() {
     </div>
     <div class="actions"><button class="btn ghost block" type="submit">Salva affitto</button></div>
   </form>
+  ${S.bills.some((b) => b.month || b.reminder) ? `<h2>Scadenze dell'anno e promemoria</h2>
+  <ul class="list">${S.bills.filter((b) => b.month || b.reminder).map((b) => { const w = itemNext(b, new Date()); return `<li class="row"><div class="badge">${w.getDate()}</div><div class="main"><div class="t">${esc(b.name)}</div><div class="s">${b.month ? w.toLocaleDateString("it-IT", { day: "numeric", month: "long" }) + " · " + dateLabel(w) : "ogni mese, il giorno " + esc(b.day)}${b.hint ? " · " + esc(b.hint) : ""}</div></div><div class="amt">${amountLabel(b)}</div><button class="del" type="button" data-delbill="${b.id}" aria-label="Elimina ${esc(b.name)}">×</button></li>`; }).join("")}</ul>` : ""}
   <h2>Bollette e altre spese fisse</h2>
-  <ul class="list">${S.bills.map((b) => `<li class="row"><div class="badge">${esc(b.day)}</div><div class="main"><div class="t">${esc(b.name)}</div><div class="s">ogni mese, il giorno ${esc(b.day)}</div></div><div class="amt">${fmt(Number(b.amount))}</div><button class="del" type="button" data-delbill="${b.id}" aria-label="Elimina ${esc(b.name)}">×</button></li>`).join("") || '<li class="muted small">Nessuna bolletta ancora.</li>'}</ul>
+  <ul class="list">${S.bills.filter((b) => !b.month && !b.reminder).map((b) => `<li class="row"><div class="badge">${esc(b.day)}</div><div class="main"><div class="t">${esc(b.name)}</div><div class="s">ogni mese, il giorno ${esc(b.day)}</div></div><div class="amt">${fmt(Number(b.amount))}</div><button class="del" type="button" data-delbill="${b.id}" aria-label="Elimina ${esc(b.name)}">×</button></li>`).join("") || '<li class="muted small">Nessuna bolletta ancora.</li>'}</ul>
   <form id="billForm" class="panel" autocomplete="off">
     <label for="bName">Nome</label>
     <input id="bName" type="text" placeholder="Es. Luce, Internet, Palestra" required maxlength="30">
@@ -408,7 +455,8 @@ let cardSeenThisSession = false;
 function route() { return (location.hash || "#home").slice(1).split("?")[0] || "home"; }
 function render() {
   const r = S.setup ? route() : "setup";
-  const views = { setup: viewSetup, home: viewHome, aggiungi: viewAdd, bollette: viewBills, siri: viewSiri, dati: viewData };
+  const views = { setup: viewSetup, home: viewHome, aggiungi: viewAdd, bollette: viewBills, siri: viewSiri, dati: viewData, chiaro: viewClear };
+  if (r === "chiaro") track("clear_page_view");
   app.innerHTML = (views[r] || viewHome)();
   document.getElementById("tabs").hidden = !S.setup;
   document.querySelectorAll("#tabs a").forEach((a) => { if (a.dataset.tab === r) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
@@ -430,6 +478,7 @@ function bind(r) {
     });
     on("demoBtn", "click", () => { loadDemo(); save(); location.hash = "#home"; render(); });
   }
+  if (r === "chiaro") on("quoteBtn2", "click", () => track("quote_click", { from: "clear_page" }));
   if (r === "home") {
     on("quoteBtn", "click", () => track("quote_click"));
     on("noThanks", "click", () => { S.cardHiddenUntil = Date.now() + 30 * DAY; save(); track("card_dismissed"); render(); });

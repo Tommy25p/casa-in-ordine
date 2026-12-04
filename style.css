@@ -37,7 +37,7 @@ a{color:var(--orange)}
 .row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
 .row:last-child{border-bottom:0}
 .row .main{flex:1;min-width:0}
-.row .t{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .t{font-weight:500;overflow-wrap:anywhere}
 .row .s{font-size:.82rem;color:var(--muted)}
 .row .amt{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .row .amt.in{color:var(--good)}

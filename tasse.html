@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Scadenze IMU e TARI · Casa in ordine</title>
+<meta name="description" content="Le scadenze IMU e TARI nel tuo calendario in un minuto. Gratis, senza registrazione.">
+<meta name="theme-color" content="#D73E17">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>body{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}</style>
+</head>
+<body>
+<header class="top"><div class="brand"><span class="dot" aria-hidden="true"></span>Casa in ordine</div></header>
+<main>
+  <h1>Scadenze IMU e TARI: tutte nel tuo calendario in un minuto</h1>
+  <p class="muted">Gratis, senza registrazione. Ti avvisiamo qualche giorno prima di ogni scadenza.</p>
+
+  <form id="taxForm" class="panel" autocomplete="off">
+    <label>Hai una seconda casa o una casa che dai in affitto?</label>
+    <div class="seg" role="group" aria-label="Seconda casa">
+      <button type="button" data-imu="1" aria-pressed="false">Sì</button>
+      <button type="button" data-imu="0" aria-pressed="true">No</button>
+    </div>
+    <p class="small muted">L'IMU si paga soprattutto sulle seconde case. Se rispondi sì, aggiungiamo acconto e saldo.</p>
+
+    <label for="tari">Prossima rata TARI (facoltativo)</label>
+    <input id="tari" type="date">
+    <p class="small muted">La trovi sull'avviso del comune o su App IO. Se non la sai, ti ricordiamo di controllarla ad aprile.</p>
+
+    <label class="check" style="margin-top:14px"><input type="checkbox" id="gas" checked> Ricordami ogni mese l'autolettura del gas</label>
+    <div id="gasDayBox"><label for="gasDay">Giorno del promemoria</label><input id="gasDay" type="number" inputmode="numeric" min="1" max="28" value="25"></div>
+
+    <div class="actions"><button class="btn block" type="submit">Aggiungi al mio calendario</button></div>
+  </form>
+
+  <section id="result" hidden>
+    <div class="hero" style="margin-top:12px">
+      <div class="lbl">Il tuo anno in ordine</div>
+      <div class="big" id="resCount">0</div>
+      <div class="sub">scadenze sotto controllo. Ti avvisiamo qualche giorno prima.</div>
+    </div>
+    <ul class="list" id="resList" style="margin-top:8px"></ul>
+    <p class="small muted" id="imuNote" hidden>Date IMU: acconto e saldo di solito a giugno e dicembre. Verifica le date e l'importo sul sito del tuo comune.</p>
+    <div class="actions"><a class="btn block" href="./?benvenuto=1#home" id="openApp">Apri Casa in ordine</a></div>
+    <p class="small muted" style="margin-top:10px">Nell'app puoi anche aggiungere le spese con Siri e vedere quanto puoi spendere ogni settimana fino all'affitto.</p>
+  </section>
+
+  <footer class="legal">Prototipo studentesco, Albert School BDD 4. Informazioni generali, non consulenza fiscale: verifica importi e date sul sito del tuo comune o con un professionista. I dati restano su questo telefono.</footer>
+</main>
+
+<script>
+"use strict";
+(function () {
+  var KEY = "cio_v1";
+  function fresh() { return { v: 1, setup: false, names: ["Io", "Partner"], income: 0, rent: 0, rentDay: 1, bills: [], entries: [], events: [], consent: null, cardHiddenUntil: 0, lastAdd: null }; }
+  var S; try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
+  if (!S || S.v !== 1) S = fresh();
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  function track(n, d) { var ev = { n: n, t: new Date().toISOString() }; for (var k in (d || {})) ev[k] = d[k]; S.events.push(ev); save(); }
+  function uid() { return Math.random().toString(36).slice(2, 10); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  var q = new URLSearchParams(location.search);
+  track("landing_view", { page: "tasse", utm_source: q.get("utm_source") || "direct" });
+
+  var imu = false;
+  document.querySelectorAll("[data-imu]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      imu = b.dataset.imu === "1";
+      document.querySelectorAll("[data-imu]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+    });
+  });
+  var gas = document.getElementById("gas");
+  gas.addEventListener("change", function () { document.getElementById("gasDayBox").hidden = !gas.checked; });
+
+  function daysIn(y, m) { return new Date(y, m + 1, 0).getDate(); }
+  function next(b) {
+    var t = new Date(); t.setHours(0, 0, 0, 0);
+    if (b.month) {
+      var y = t.getFullYear(), d = new Date(y, b.month - 1, Math.min(b.day, daysIn(y, b.month - 1)));
+      if (d < t) d = new Date(y + 1, b.month - 1, Math.min(b.day, daysIn(y + 1, b.month - 1)));
+      return d;
+    }
+    var y2 = t.getFullYear(), m = t.getMonth(), d2 = new Date(y2, m, Math.min(b.day, daysIn(y2, m)));
+    if (d2 < t) { m++; if (m > 11) { m = 0; y2++; } d2 = new Date(y2, m, Math.min(b.day, daysIn(y2, m))); }
+    return d2;
+  }
+
+  document.getElementById("taxForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    S.bills = S.bills.filter(function (b) { return b.src !== "tasse"; });
+    var add = [];
+    if (imu) {
+      add.push({ name: "IMU acconto", month: 6, day: 16, hint: "verifica la data sul sito del comune" });
+      add.push({ name: "IMU saldo", month: 12, day: 16, hint: "verifica la data sul sito del comune" });
+    }
+    var tv = document.getElementById("tari").value;
+    if (tv) { var p = tv.split("-"); add.push({ name: "TARI, rata", month: Number(p[1]), day: Number(p[2]) }); }
+    else add.push({ name: "Controlla le scadenze TARI del comune", month: 4, day: 1 });
+    if (gas.checked) add.push({ name: "Autolettura gas", day: Math.min(28, Math.max(1, Number(document.getElementById("gasDay").value) || 25)), reminder: true });
+    add.forEach(function (b) { b.id = uid(); b.amount = 0; b.cat = "bollette"; b.src = "tasse"; S.bills.push(b); });
+    var wasSetup = S.setup;
+    S.setup = true; save();
+    track("landing_done", { page: "tasse", items: add.length });
+    if (!wasSetup) track("setup_done", { from: "tasse" });
+
+    var items = add.map(function (b) { return { b: b, when: next(b) }; }).sort(function (a, c) { return a.when - c.when; });
+    document.getElementById("resCount").textContent = items.length;
+    document.getElementById("resList").innerHTML = items.map(function (it) {
+      var label = it.b.reminder ? "ogni mese, il giorno " + it.b.day : it.when.toLocaleDateString("it-IT", { day: "numeric", month: "long", year: "numeric" });
+      return '<li class="row"><div class="badge">' + it.when.getDate() + '</div><div class="main"><div class="t">' + esc(it.b.name) + '</div><div class="s">' + esc(label) + '</div></div><span class="chip">promemoria</span></li>';
+    }).join("");
+    document.getElementById("imuNote").hidden = !imu;
+    document.getElementById("taxForm").hidden = true;
+    var r = document.getElementById("result"); r.hidden = false; r.scrollIntoView({ block: "start" });
+  });
+})();
+</script>
+</body>
+</html>

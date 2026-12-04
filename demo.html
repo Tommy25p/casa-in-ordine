@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Casa in ordine demo tour</title>
+<meta name="theme-color" content="#D73E17">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+body{padding-bottom:calc(32px + env(safe-area-inset-bottom,0px))}
+.step{border-top:1px solid var(--line);padding-top:14px;margin-top:22px}
+.step .n{font-size:.75rem;letter-spacing:.07em;text-transform:uppercase;color:var(--orange);font-weight:700}
+.step h2{margin:.2rem 0 .4rem}
+.serp{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:12px 0;text-decoration:none;color:var(--ink);display:block}
+.serp:hover,.serp:focus-visible{border-color:var(--orange)}
+.serp .sp{font-size:.75rem;font-weight:700;color:var(--ink)}
+.serp .url{font-size:.8rem;color:var(--muted)}
+.serp .h{font-size:1.1rem;color:#1a0dab;margin:.25rem 0 .2rem;font-weight:500}
+.serp .d{font-size:.9rem;color:var(--muted)}
+.why{font-size:.88rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<header class="top"><div class="brand"><span class="dot" aria-hidden="true"></span>Casa in ordine · demo tour</div></header>
+<main>
+  <h1>Walk the journey as a customer</h1>
+  <p class="muted">Four steps, in order. Each button opens the real prototype. Screens are in Italian, as the brand kit requires.</p>
+  <div class="actions"><button class="btn plain block" type="button" id="reset">Start again as a new customer</button></div>
+  <p class="small muted" id="resetMsg" hidden>Done. This phone now looks like a first visit.</p>
+
+  <section class="step">
+    <div class="n">Step 1 · Get the customer</div>
+    <h2>Someone searches "scadenze IMU" or "TARI"</h2>
+    <p class="why">About 220,000 searches a month for IMU and TARI at €0.24 to €0.34 a click, the cheapest demand in the case data. Our ad promises one concrete thing and the page delivers it, with no sign-up.</p>
+    <a class="serp" href="tasse.html?utm_source=search_demo&amp;utm_campaign=tasse" id="adLink">
+      <div class="sp">Sponsorizzato</div>
+      <div class="url">tommy25p.github.io › casa-in-ordine</div>
+      <div class="h">Scadenze IMU e TARI · In calendario in 1 minuto</div>
+      <div class="d">Gratis e senza registrazione. Ti avvisiamo prima di ogni scadenza.</div>
+    </a>
+    <p class="small muted">Mock search ad for the demo. Tap it to continue.</p>
+  </section>
+
+  <section class="step">
+    <div class="n">Step 2 · Make them feel good</div>
+    <h2>A useful result in under a minute</h2>
+    <p class="why">The landing page shows "your year in order" and the app opens with "Fatto. N scadenze sotto controllo". Then the weekly limit until rent day, and expenses by voice with Siri. If the first session isn't useful on its own, nothing after it matters.</p>
+    <div class="actions"><a class="btn ghost" href="./?demo=1#home">Open the app with an example household</a></div>
+  </section>
+
+  <section class="step">
+    <div class="n">Step 3 · Mama as added value</div>
+    <h2>The card comes after the result</h2>
+    <p class="why">Labelled as an advert, framed in the user's own numbers ("about 0.5% of your rent"), and model B: a policy unlocks extra app features, described as "incluso con la polizza". "No grazie" is as easy as "Yes".</p>
+    <div class="actions"><a class="btn ghost" href="./#home">See the Mama card on the home screen</a></div>
+  </section>
+
+  <section class="step">
+    <div class="n">Step 4 · Clear every doubt</div>
+    <h2>Plain answers to the real objections</h2>
+    <p class="why">Why it's free, what it costs, what's covered (official documents first), "who pays if...", "they never pay", who Mia is, and "do I have to decide now?". These follow the reasons people gave for not being insured in the case data.</p>
+    <div class="actions"><a class="btn ghost" href="./#chiaro">Open "Tutto in chiaro"</a></div>
+  </section>
+
+  <footer class="legal">Student prototype, Albert School BDD 4. Not an official Mama Insurance service. Mock ad shown for demonstration only.</footer>
+</main>
+<script>
+document.getElementById("reset").addEventListener("click", function () {
+  try { localStorage.removeItem("cio_v1"); } catch (e) {}
+  document.getElementById("resetMsg").hidden = false;
+});
+</script>
+</body>
+</html>
